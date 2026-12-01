@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game Gallery · zeroLR</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101311;color:#f3f4e9;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1320px;margin:auto;padding:clamp(18px,4vw,58px)}
+header{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid #555f51;padding-bottom:16px}
+h1{margin:0;font:850 clamp(44px,7.7vw,108px)/1.05 system-ui,sans-serif;letter-spacing:-.07em}
+header a{color:#d6ff65;font:700 16px monospace;text-decoration:none}
+nav[hidden]{display:none}nav{display:flex;flex-wrap:wrap;gap:8px;padding:24px 0 30px}
+button{background:transparent;color:#d6dbd0;border:1px solid #535c50;border-radius:30px;padding:8px 16px;font:inherit;cursor:pointer}
+button[aria-pressed=true],.info a{background:#d6ff65;color:#17210b;border-color:#d6ff65}
+section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));align-items:start;gap:24px 18px}
+details{background:#1c211d;border:1px solid #424b40;border-radius:12px;overflow:hidden}
+details[open]{border-color:#b6dc59}summary{display:block;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+.screen{display:grid;height:clamp(200px,21vw,284px);place-items:center;background:radial-gradient(ellipse at center,#393f39,#121613);overflow:hidden}
+img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;object-position:center 44%}
+details[open] img{object-fit:contain}
+.caption{position:relative;display:block;padding:16px 50px 18px 18px}
+.tags{display:flex;gap:.7em;color:#bfceae}.tags small{font:600 12px/1.5 system-ui,sans-serif}
+strong{display:block;font-size:24px;line-height:1.3;letter-spacing:-.035em}
+.toggle{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:28px;height:28px;border:1px solid #677360;border-radius:50%}
+.toggle:before{content:'+'}details[open] .toggle:before{content:'−'}
+.info{padding:0 18px 20px}.info p{margin:0 0 16px;color:#d1d7cc}.info a{display:inline-block;border-radius:6px;padding:8px 15px;font-weight:700;text-decoration:none}
+@media(prefers-reduced-motion:no-preference){details[open] .info{animation:reveal .2s ease-out}@keyframes reveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}}
+:focus-visible{outline:3px solid #ffd673;outline-offset:-3px}
+@media(max-width:600px){nav{gap:6px;padding:18px 0}button{padding:7px 12px}.screen{height:245px}}
+</style>
+<main><header><h1>Game Gallery</h1><a href="https://github.com/zeroLR/2D-game-playground">zeroLR ↗</a></header>
+<nav aria-label="遊戲分類" hidden><!-- filters --></nav>
+<section aria-label="遊戲清單"><!-- cards --></section></main>
+<script>
+const filters = document.querySelector('nav');
+filters.hidden = false;
+filters.addEventListener('click', event => {
+  const selected = event.target.closest('button');
+  if (!selected) return;
+  for (const button of filters.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button === selected));
+  }
+  for (const card of document.querySelectorAll('details')) {
+    card.hidden = Boolean(selected.dataset.tag) && !card.dataset.tags.split(' ').includes(selected.dataset.tag);
+  }
+});
+</script></html>
