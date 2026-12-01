@@ -47,7 +47,19 @@ def build(site):
         <span class="caption"><span class="tags">{badges}</span><strong>{escape(title)}</strong><span class="toggle" aria-hidden="true"></span></span>
         </summary><div class="info"><p>{escape(description)}</p><a href="./{slug}/" aria-label="遊玩 {escape(title)}">開始遊玩 ↗</a></div></details>""")
     template = (HERE / "index.html").read_text()
-    (site / "index.html").write_text(template.replace("<!-- filters -->", "".join(filters)).replace("<!-- cards -->", "\n".join(cards)))
+    featured = next((game for game in GAMES if game[0] == "stack-shift"), GAMES[0])
+    slug, title, labels, _ = featured
+    values = {
+        "feature-slug": slug,
+        "feature-title": escape(title),
+        "feature-tags": " · ".join(map(escape, labels)),
+        "count": str(len(GAMES)),
+        "filters": "".join(filters),
+        "cards": "\n".join(cards),
+    }
+    for key, value in values.items():
+        template = template.replace(f"<!-- {key} -->", value)
+    (site / "index.html").write_text(template)
 
 
 parser = argparse.ArgumentParser(description=__doc__)
