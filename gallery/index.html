@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game Gallery · zeroLR</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #101018;
+  --surface: #1b1b29;
+  --line: #383746;
+  --ink: #f6f4ff;
+  --muted: #b3b0c5;
+  --accent: #c7b4ff;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Inter,system-ui,sans-serif }
+a { color: inherit; text-decoration: none }
+.wrap { width: min(1192px, 100%); margin-inline: auto; padding-inline: clamp(16px,4vw,48px) }
+header { border-bottom: 1px solid var(--line) }
+.bar,.section-head,.feature-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.bar { min-height: 58px; font-size: 14px }
+.brand { font-weight: 800; letter-spacing: -.04em; font-size: 19px }
+.brand b { color: var(--accent); margin-right: 7px }
+.bar a:last-child { color: var(--muted) }
+.hero {
+  background-color: #151320;
+  background-image: radial-gradient(ellipse at 75% 45%,#6943a335,transparent 63%),linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);
+  background-size: auto,32px 32px,32px 32px;
+  border-bottom: 1px solid var(--line);
+}
+.hero-grid { display: grid; grid-template-columns: 5fr 7fr; align-items: center; gap: clamp(24px,5vw,75px); padding-block: clamp(28px,4.6vw,64px) }
+h1,h2,p { margin: 0 }
+h1 { font-size: clamp(56px,6.8vw,96px); line-height: .94; letter-spacing: -.075em; font-weight: 820 }
+h1 span { color: var(--accent) }
+.copy p { margin: 20px 0 22px; color: var(--muted); max-width: 30em }
+.cta,.info a { display: inline-block; background: var(--accent); color: #221337; border-radius: 8px; padding: 9px 16px; font-weight: 750 }
+.feature { display: block; overflow: hidden; border: 1px solid #66548a; border-radius: 18px; background: #211c30; box-shadow: 0 18px 52px #05030c55 }
+.stage {
+  display: grid; grid-template-rows: minmax(0,1fr); place-items: center; height: clamp(185px,19vw,248px); overflow: hidden;
+  background: radial-gradient(ellipse at 50% 100%,#a57dff 0,#6252bc 35%,#32255f 75%,#251d42);
+}
+.stage img { display: block; width: min(70%,350px); height: 100%; object-fit: cover; min-height: 0; object-position: center 53%; box-shadow: 0 0 60px #342a7566 }
+.feature-foot { padding: 12px 18px }
+.feature-foot strong { font-size: 21px }
+.feature-foot small { display: block; color: var(--accent); font-size: 12px }
+.play { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #211335 }
+.library { padding-block: 30px 70px }
+.section-head h2 { font-size: clamp(24px,3vw,34px); letter-spacing: -.055em }
+.section-head span { color: var(--muted); font: 14px ui-monospace,monospace }
+nav { display: flex; gap: 7px; flex-wrap: wrap; margin: 15px 0 21px }
+[hidden] { display: none !important }
+button { flex: none; background: #1b1b27; border: 1px solid var(--line); color: var(--muted); font: inherit; font-size: 14px; border-radius: 100px; padding: 6px 14px; cursor: pointer }
+button[aria-pressed=true] { background: #383044; border-color: #9985b6; color: #f1e6ff }
+.games { display: grid; grid-template-columns: repeat(auto-fill,minmax(235px,1fr)); gap: 16px; align-items: start }
+details { border: 1px solid var(--line); border-radius: 13px; overflow: hidden; background: var(--surface) }
+details:hover,details[open] { border-color: #85769c }
+summary { cursor: pointer; display: block; list-style: none }
+summary::-webkit-details-marker { display: none }
+.screen { display: block; aspect-ratio: 16/9; overflow: hidden; background: #12121c }
+.screen img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center 47% }
+.caption { padding: 12px 35px 13px 14px; position: relative; display: flex; flex-direction: column-reverse; gap: 4px }
+.caption strong { font-size: 18px; line-height: 1.25; letter-spacing: -.035em }
+.tags { display: flex; gap: 8px; color: var(--accent) }
+.tags small { font-size: 11px }
+.toggle { position: absolute; right: 14px; top: 18px; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) }
+details[open] .toggle { transform: rotate(225deg) }
+.info { padding: 0 14px 15px; color: var(--muted); font-size: 14px }
+.info p { margin-bottom: 10px }
+:focus-visible { outline: 3px solid #ffc778; outline-offset: -3px }
+@media (max-width:700px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 20px }
+  h1 { font-size: clamp(47px,10vw,66px) }
+  h1 br { display: none }
+  .copy p { margin: 10px 0 14px; font-size: 14px }
+  .stage { height: 150px }
+  .stage img { width: min(62%,230px) }
+  .library { padding-top: 23px }
+  nav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px }
+  .games { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px }
+  .caption { padding: 10px 22px 10px 10px }
+  .caption strong { font-size: 15px }
+  .toggle { right: 10px; width: 6px; height: 6px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  details[open] .info { animation: reveal .2s ease-out }
+  @keyframes reveal { from { opacity: 0; transform: translateY(-4px) } }
+}
+</style>
+<header><div class="wrap bar"><a class="brand" href="./"><b aria-hidden="true">✣</b>zeroLR Playground</a><a href="https://github.com/zeroLR/2D-game-playground">GitHub ↗</a></div></header>
+<main>
+<section class="hero"><div class="wrap hero-grid">
+  <div class="copy"><h1>Game <br><span>Gallery</span></h1><p>從街機射擊到物理解謎，探索 zeroLR 的 <!-- count --> 款瀏覽器遊戲。</p><a class="cta" href="#games">瀏覽遊戲 ↓</a></div>
+  <a class="feature" href="./<!-- feature-slug -->/" aria-label="遊玩 <!-- feature-title -->">
+    <div class="stage"><img src="./gallery/shots/<!-- feature-slug -->.webp" alt="<!-- feature-title --> 遊戲畫面"></div>
+    <div class="feature-foot"><div><small>精選遊戲 · <!-- feature-tags --></small><strong><!-- feature-title --></strong></div><span class="play" aria-hidden="true">▶</span></div>
+  </a>
+</div></section>
+<section class="wrap library" id="games" aria-labelledby="library-title">
+<div class="section-head"><h2 id="library-title">遊戲目錄</h2><span id="count" aria-live="polite"><!-- count --> 款遊戲</span></div>
+<nav aria-label="遊戲分類" hidden><!-- filters --></nav>
+<div class="games"><!-- cards --></div></section></main>
+<script>
+const filters = document.querySelector('nav');
+const cards = Array.from(document.querySelectorAll('details'));
+filters.hidden = false;
+filters.addEventListener('click', event => {
+  const selected = event.target.closest('button');
+  if (!selected) return;
+  for (const button of filters.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button === selected));
+  }
+  for (const card of cards) {
+    card.hidden = Boolean(selected.dataset.tag) && !card.dataset.tags.split(' ').includes(selected.dataset.tag);
+  }
+  document.querySelector('#count').textContent = cards.filter(card => !card.hidden).length + ' 款遊戲';
+});
+</script></html>

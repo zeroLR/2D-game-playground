@@ -83,22 +83,11 @@ PRs must build/test without unintentionally publishing. `main` is the normal dep
 
 ### 3. `game-pages.yml`
 
-Update `.github/workflows/game-pages.yml` in **both** relevant places:
-
-1. Add the game to the complete-site validation list so partial Pages state cannot silently omit it.
-2. Add a landing-page `<li>` link/description.
-
-The reusable publisher restores `pages-state`, replaces only the changed game's dist, validates that every registered game has an `index.html`, refreshes the landing page, persists `pages-state`, then deploys the complete site. Do not change this into a single-game-only Pages artifact.
+Register the slug, title, tags and introduction in `gallery/games.json`. Capture the actual game screen as `gallery/shots/<slug>.webp` and run `python3 gallery/build.py --readme` to refresh the game table. Both publishers run this builder against the assembled site. It verifies every registered game's entry point and thumbnail before publishing.
 
 ### 4. `pages-bootstrap.yml`
 
-Update `.github/workflows/pages-bootstrap.yml` in **all** relevant places:
-
-1. `Build games`: add `build_game <game> ...` with the correct deterministic install/test commands.
-2. `Assemble complete site`: add the game to the `games="..."` list.
-3. Landing page: add the game link/description.
-
-`pages-bootstrap.yml` is the recovery/full-rebuild path. A game present only in its per-game workflow or `game-pages.yml` can disappear during a future full bootstrap.
+Add the game to the `Build games` step with its deterministic install/test commands. Assembly picks up each built game's dist and uses the same gallery as the incremental publisher.
 
 ### 5. Verify full-site behavior
 
