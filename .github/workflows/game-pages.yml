@@ -1,68 +1,34 @@
-name: Reusable game CI and Pages deploy
+name: Reusable game build
 
 on:
   workflow_call:
     inputs:
       game: { required: true, type: string }
-      install-command: { required: true, type: string }
-      run-tests: { required: true, type: boolean }
-      deploy: { required: true, type: boolean }
+      upload-dist: { default: false, type: boolean }
 
-permissions: { contents: write, pages: write, id-token: write }
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
-        with: { node-version: "20" }
-      - name: Install dependencies
-        working-directory: ${{ inputs.game }}
-        run: ${{ inputs.install-command }}
-      - name: Run tests
-        if: inputs.run-tests
-        working-directory: ${{ inputs.game }}
-        run: npm test
-      - name: Build
-        working-directory: ${{ inputs.game }}
-        run: npm run build
+        with:
+          node-version: "20"
+      - name: Install, test and build game
+        env:
+          GAME: ${{ inputs.game }}
+        run: python3 .github/scripts/pages_build.py "$GAME"
       - name: Upload game dist
-        if: inputs.deploy
+        if: inputs.upload-dist
         uses: actions/upload-artifact@v4
-        with: { name: "${{ inputs.game }}-dist", path: "${{ inputs.game }}/dist", if-no-files-found: error }
-  publish:
-    if: inputs.deploy
-    needs: build
-    runs-on: ubuntu-latest
-    concurrency: { group: pages-publish, cancel-in-progress: false }
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: "${{ inputs.game }}-dist", path: _game_dist }
-      - name: Restore complete site state
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          set -euo pipefail
-          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git clone --depth 1 --branch pages-state "$remote" _pages_state
-      - name: Replace changed game in site state
-        env: { GAME: "${{ inputs.game }}" }
-        run: |
-          rm -rf "_pages_state/site/${GAME}"; mkdir -p "_pages_state/site/${GAME}"; cp -a _game_dist/. "_pages_state/site/${GAME}/"
-      - name: Validate complete site and build gallery
-        run: python3 gallery/build.py --site _pages_state/site
-      - name: Persist site state
-        env: { GAME: "${{ inputs.game }}" }
-        run: |
-          git -C _pages_state config user.name "github-actions[bot]"
-          git -C _pages_state config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C _pages_state add site
-          if ! git -C _pages_state diff --cached --quiet; then git -C _pages_state commit -m "deploy ${GAME}"; git -C _pages_state push origin pages-state; fi
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: _pages_state/site }
-      - id: deployment
-        uses: actions/deploy-pages@v4
+        with:
+          name: game-${{ inputs.game }}
+          path: ${{ inputs.game }}/dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true

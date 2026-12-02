@@ -1,74 +1,134 @@
-name: Bootstrap full GitHub Pages site
+name: Game Gallery Pages
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+  pull_request:
     paths:
+      - ".github/pages-games.json"
+      - ".github/scripts/pages_*.py"
+      - ".github/workflows/game-pages.yml"
       - ".github/workflows/pages-bootstrap.yml"
       - "gallery/**"
-  workflow_dispatch:
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
+# Serialize the entire release, including reading and advancing pages-state.
 concurrency:
-  group: pages-publish
+  group: ${{ github.ref == 'refs/heads/main' && 'pages-publish' || format('pages-check-{0}', github.ref) }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
-  bootstrap:
+  validate:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s .github/scripts -p 'pages_test*.py' -v
+      - run: python3 gallery/build.py
+
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.plan.outputs.full }}
+      snapshot: ${{ steps.plan.outputs.snapshot }}
+      games: ${{ steps.plan.outputs.games }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        name: Select games since the last successful release
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/pages_plan.py "$GITHUB_SHA" "$GITHUB_EVENT_NAME" > pages-plan.txt
+          cat pages-plan.txt >> "$GITHUB_OUTPUT"
+          cat pages-plan.txt
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.games != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        game: ${{ fromJSON(needs.plan.outputs.games) }}
+    uses: ./.github/workflows/game-pages.yml
+    with:
+      game: ${{ matrix.game }}
+      upload-dist: true
+
+  publish:
+    needs: [plan, build]
+    # A gallery-only update can publish without a game build; a failed build must never publish.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.publish == 'true' && (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.plan.outputs.games == '[]')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.games != '[]'
         with:
-          node-version: "20"
-      - name: Build games
-        run: |
-          set -euo pipefail
-          build_game() { game="$1"; install="$2"; test_cmd="$3"; (cd "$game" && eval "$install" && if [ -n "$test_cmd" ]; then eval "$test_cmd"; fi && npm run build); }
-          build_game simple-roguelike "npm ci" "npm test"
-          build_game axiom "npm ci" "npm test"
-          build_game vertex-parkour "npm install --no-audit --no-fund" "npm test"
-          build_game neon-siege "npm install --no-audit --no-fund" ""
-          build_game gomoku-rpg "npm install --no-audit --no-fund" "npm test"
-          build_game stack-shift "npm install --no-audit --no-fund" "npm test"
-          build_game domino-mischief "npm install --no-audit --no-fund" "npm test"
-          build_game iron-tempest "npm install --no-audit --no-fund" "npm test"
-          build_game inkbound "npm install --no-audit --no-fund" "npm test"
-          build_game bitland "npm install --no-audit --no-fund" "npm test"
-          build_game paper-trails "npm ci" "npm test"
-          build_game rune-ball "npm ci" "npm test"
-          build_game inner-rail "npm ci" "npm test"
-      - name: Assemble complete site
-        run: |
-          set -euo pipefail
-          mkdir -p _site
-          for dist in */dist; do
-            game=${dist%/dist}
-            mkdir -p "_site/$game"
-            cp -a "$dist/." "_site/$game/"
-          done
-          python3 gallery/build.py --site _site
-      - name: Replace pages-state with complete site
+          pattern: game-*
+          path: _game_dists
+      - name: Assemble and validate the complete site
         env:
-          GH_TOKEN: ${{ github.token }}
+          FULL: ${{ needs.plan.outputs.full }}
+          EXPECTED_SNAPSHOT: ${{ needs.plan.outputs.snapshot }}
+          GAMES: ${{ needs.plan.outputs.games }}
         run: |
           set -euo pipefail
-          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          rm -rf _pages_state
-          git clone --depth 1 --branch pages-state "$remote" _pages_state || { mkdir _pages_state; git -C _pages_state init; git -C _pages_state checkout --orphan pages-state; git -C _pages_state remote add origin "$remote"; }
-          rm -rf _pages_state/site; mkdir -p _pages_state/site; cp -a _site/. _pages_state/site/
-          git -C _pages_state config user.name "github-actions[bot]"; git -C _pages_state config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C _pages_state add -A
-          if ! git -C _pages_state diff --cached --quiet; then git -C _pages_state commit -m "bootstrap complete Pages site"; git -C _pages_state push origin pages-state; fi
+          snapshot="$RUNNER_TEMP/pages-snapshot"
+          if git ls-remote --exit-code --heads origin refs/heads/pages-state >/dev/null; then
+            git fetch --depth=1 origin +refs/heads/pages-state:refs/remotes/origin/pages-state
+            if [[ "$(git rev-parse refs/remotes/origin/pages-state)" != "$EXPECTED_SNAPSHOT" ]]; then
+              echo "::error::Pages state changed after planning; rerun all jobs to replan."
+              exit 1
+            fi
+            git worktree add --detach "$snapshot" refs/remotes/origin/pages-state
+          else
+            status=$?
+            if [[ "$status" != 2 || "$FULL" != true || -n "$EXPECTED_SNAPSHOT" ]]; then exit "$status"; fi
+            git worktree add --orphan -b pages-state "$snapshot"
+          fi
+          if [[ "$FULL" == true ]]; then rm -rf "$snapshot/site"; fi
+          mkdir -p "$snapshot/site"
+          python3 -c 'import json, os; print("\n".join(json.loads(os.environ["GAMES"])))' > planned-games.txt
+          while IFS= read -r game; do
+            [[ -n "$game" ]] || continue
+            test -f "_game_dists/game-$game/index.html"
+            rm -rf "$snapshot/site/$game"
+            mkdir -p "$snapshot/site/$game"
+            cp -a "_game_dists/game-$game/." "$snapshot/site/$game/"
+          done < planned-games.txt
+          python3 gallery/build.py --site "$snapshot/site"
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: ${{ runner.temp }}/pages-snapshot/site
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Record the successful snapshot for the next release
+        run: |
+          set -euo pipefail
+          snapshot="$RUNNER_TEMP/pages-snapshot"
+          printf '%s\n' "$GITHUB_SHA" > "$snapshot/source-sha"
+          git -C "$snapshot" config user.name "github-actions[bot]"
+          git -C "$snapshot" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$snapshot" add -A
+          if ! git -C "$snapshot" diff --cached --quiet; then
+            git -C "$snapshot" commit -m "Record Pages release $GITHUB_SHA"
+            git -C "$snapshot" push origin HEAD:refs/heads/pages-state
+          fi

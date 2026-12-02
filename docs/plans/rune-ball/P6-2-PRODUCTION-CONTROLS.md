@@ -40,7 +40,7 @@ Audio background handling stays independent: backgrounding pauses BGM and suspen
 
 ## Deployment
 
-Rune Ball continues to use the existing `.github/workflows/rune-ball.yml` → reusable `game-pages.yml` path. P6.2 does not create another deployment architecture.
+Rune Ball CI uses `.github/workflows/rune-ball.yml` → reusable `game-pages.yml`. Publishing uses the repository-wide [Game Gallery Pages workflow](../../pages-publish.md); Rune Ball does not have a separate deployment path.
 
 PR CI must pass:
 

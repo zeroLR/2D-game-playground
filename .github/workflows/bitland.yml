@@ -6,24 +6,15 @@ on:
       - "bitland/**"
       - ".github/workflows/bitland.yml"
       - ".github/workflows/game-pages.yml"
-  push:
-    branches: [main]
-    paths:
-      - "bitland/**"
-      - ".github/workflows/bitland.yml"
-      - ".github/workflows/game-pages.yml"
+      - ".github/scripts/pages_build.py"
+      - ".github/pages-games.json"
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 jobs:
   game:
     uses: ./.github/workflows/game-pages.yml
     with:
       game: bitland
-      install-command: npm install --no-audit --no-fund
-      run-tests: true
-      deploy: ${{ github.event_name != 'pull_request' }}
