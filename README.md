@@ -38,7 +38,7 @@ npm run build
 
 ## Deployment
 
-GitHub Pages is published through per-game workflows that call the reusable [`.github/workflows/game-pages.yml`](./.github/workflows/game-pages.yml), with [`.github/workflows/pages-bootstrap.yml`](./.github/workflows/pages-bootstrap.yml) providing the full-site recovery/bootstrap path.
+Per-game workflows run CI without publishing. [Game Gallery Pages](./.github/workflows/pages-bootstrap.yml) builds the changed games independently and publishes the complete site once per relevant `main` push. Run that same workflow on `main` manually to rebuild the full site. See [Pages deployment and recovery](./docs/pages-publish.md).
 
 Each game is served under `https://blog.zerolr.net/2D-game-playground/<game-folder>/`.
 

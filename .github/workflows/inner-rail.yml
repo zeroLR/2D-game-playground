@@ -7,25 +7,15 @@ on:
       - "docs/plans/inner-rail/**"
       - ".github/workflows/inner-rail.yml"
       - ".github/workflows/game-pages.yml"
-  push:
-    branches: [main]
-    paths:
-      - "inner-rail/**"
-      - "docs/plans/inner-rail/**"
-      - ".github/workflows/inner-rail.yml"
-      - ".github/workflows/game-pages.yml"
+      - ".github/scripts/pages_build.py"
+      - ".github/pages-games.json"
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 jobs:
   game:
     uses: ./.github/workflows/game-pages.yml
     with:
       game: inner-rail
-      install-command: npm ci
-      run-tests: true
-      deploy: ${{ github.event_name != 'pull_request' }}

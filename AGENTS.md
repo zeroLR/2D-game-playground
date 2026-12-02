@@ -71,54 +71,40 @@ Never assume root-path hosting. Verify generated asset URLs under the actual Pag
 
 ### 2. Per-game CI workflow
 
-Create `.github/workflows/<game>.yml` following an existing game workflow and call the reusable `.github/workflows/game-pages.yml` workflow with the correct:
+Create `.github/workflows/<game>.yml` from an existing CI-only workflow. Pass
+the game slug to reusable `.github/workflows/game-pages.yml`; PRs and manual
+game checks must not upload release artifacts or publish Pages.
 
-- `game`
-- install command
-- test flag
-- deploy flag / branch behavior
-- path filters for the game and shared workflow when appropriate
+### 3. Shared build recipe and gallery
 
-PRs must build/test without unintentionally publishing. `main` is the normal deployment source.
+Add the game's install/test recipe to `.github/pages-games.json` and its slug,
+title, tags and introduction to `gallery/games.json`. Capture the actual game
+screen as `gallery/shots/<slug>.webp` and run `python3 gallery/build.py --readme`.
+The publisher validates every registered game entry point and thumbnail.
 
-### 3. `game-pages.yml`
+### 4. Verify the complete release path
 
-Register the slug, title, tags and introduction in `gallery/games.json`. Capture the actual game screen as `gallery/shots/<slug>.webp` and run `python3 gallery/build.py --readme` to refresh the game table. Both publishers run this builder against the assembled site. It verifies every registered game's entry point and thumbnail before publishing.
-
-### 4. `pages-bootstrap.yml`
-
-Add the game to the `Build games` step with its deterministic install/test commands. Assembly picks up each built game's dist and uses the same gallery as the incremental publisher.
-
-### 5. Verify full-site behavior
-
-A new-game PR is not complete until the agent verifies that:
-
-- the game builds to `dist/`;
-- its generated `index.html` references valid subpath assets;
-- the per-game workflow includes it;
-- `game-pages.yml` validates and links it;
-- `pages-bootstrap.yml` builds, copies, and links it;
-- existing games remain in the complete-site lists.
+A new-game PR is not complete until the game builds to `dist/`, uses valid
+Pages-subpath asset URLs, passes its game CI, and is included in both the
+incremental and full recovery modes of `pages-bootstrap.yml`. Release selection
+and recovery checks are documented in [Pages deployment and recovery](docs/pages-publish.md).
 
 ## GitHub Pages architecture
 
 ```mermaid
 flowchart LR
-  A[Game-specific workflow] --> B[Reusable game-pages.yml]
-  B --> C[Build/test game]
-  C --> D[Upload game dist]
-  D --> E[Restore pages-state]
-  E --> F[Replace changed game]
-  F --> G[Validate all registered games]
-  G --> H[Deploy complete site]
-
-  I[pages-bootstrap.yml] --> J[Build every game]
-  J --> K[Assemble complete _site]
-  K --> L[Replace pages-state]
-  L --> H
+  PR[Game-specific PR checks] --> CI[Reusable game build]
+  A[Main push or manual full rebuild] --> B[Select games from last successful release]
+  B --> C[Parallel reusable builds]
+  C --> D[Overlay artifacts or assemble from scratch]
+  B -->|Gallery-only change| D
+  D --> E[Validate complete gallery]
+  E --> F[Deploy Pages once]
+  F --> G[Record complete pages-state and source SHA]
 ```
 
-Maintain both paths. Incremental publishing and full bootstrap must describe the same set of games.
+Keep both release modes in the same workflow. Do not give individual games
+a publisher or a separate Pages concurrency group.
 
 ## Rendering and browser compatibility
 

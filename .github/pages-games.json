@@ -1,0 +1,54 @@
+{
+  "axiom": {
+    "install": "npm ci",
+    "test": true
+  },
+  "bitland": {
+    "install": "npm install --no-audit --no-fund",
+    "test": true
+  },
+  "domino-mischief": {
+    "install": "npm install --no-audit --no-fund",
+    "test": true
+  },
+  "gomoku-rpg": {
+    "install": "npm install --no-audit --no-fund",
+    "test": true
+  },
+  "inkbound": {
+    "install": "npm install",
+    "test": true
+  },
+  "inner-rail": {
+    "install": "npm ci",
+    "test": true
+  },
+  "iron-tempest": {
+    "install": "npm install",
+    "test": true
+  },
+  "neon-siege": {
+    "install": "npm install --no-audit --no-fund",
+    "test": false
+  },
+  "paper-trails": {
+    "install": "npm ci",
+    "test": true
+  },
+  "rune-ball": {
+    "install": "npm ci",
+    "test": true
+  },
+  "simple-roguelike": {
+    "install": "npm ci",
+    "test": true
+  },
+  "stack-shift": {
+    "install": "npm install --no-audit --no-fund",
+    "test": true
+  },
+  "vertex-parkour": {
+    "install": "npm install --no-audit --no-fund",
+    "test": true
+  }
+}
